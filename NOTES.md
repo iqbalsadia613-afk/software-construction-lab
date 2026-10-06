@@ -132,3 +132,75 @@ Running `ruff check .` on the initial `gradebook.py` identified 3 bare `except:`
       self._send(200, {"error": "bad json"})
   ```
   Catches any error parsing JSON, but returns HTTP 200 OK instead of HTTP 400 Bad Request.
+
+---
+
+## Task 8: Repeating Task 2 Requests on Fixed Service
+
+After implementing the validation boundary, typed frozen dataclasses, specific error handling, and the central HTTP error boundary, the Task 2 requests were repeated against the updated service:
+
+### (a) Request: `GET /students/NOPE`
+- **Command:**
+  ```powershell
+  curl.exe -i localhost:8000/students/NOPE
+  ```
+- **Result:**
+  - Status Code: `404 Not Found`
+  - Body: `{"error": "student 'NOPE' not found"}`
+- **Server Output / Behavior:**
+  Properly intercepted by `NotFoundError` and mapped by the error boundary to HTTP 404.
+
+---
+
+### (b) Request: `POST /students` with body `5`
+- **Command:**
+  ```powershell
+  curl.exe -i -X POST localhost:8000/students -d "@requests/body_5.json"
+  ```
+- **Result:**
+  - Status Code: `400 Bad Request`
+  - Body: `{"error": "body must be a JSON object"}`
+- **Server Output / Behavior:**
+  The input validation boundary rejected the non-dict JSON body immediately. The server remained stable and responsive with no crash.
+
+---
+
+### (c) Request: Create student S1, assessment A1, POST mark with score `"abc"`, then `GET /students/S1`
+- **Commands:**
+  ```powershell
+  curl.exe -i -X POST localhost:8000/students -d "@requests/student.json"
+  curl.exe -i -X POST localhost:8000/assessments -d "@requests/assessment.json"
+  curl.exe -i -X POST localhost:8000/marks -d "@requests/mark_abc.json"
+  curl.exe -i localhost:8000/students/S1
+  ```
+- **Result:**
+  - `POST /marks`: `400 Bad Request`, Body: `{"error": "'score' must be a valid number, got 'abc'"}`
+  - `GET /students/S1`: `200 OK`, Body: `{"id": "S1", "name": "Ayesha", "joined": "...", "percentage": "0"}`
+- **Server Output / Behavior:**
+  The invalid mark was rejected at the boundary and never persisted to memory or `gradebook.json`. The subsequent `GET /students/S1` succeeded cleanly without any crash.
+
+---
+
+### (d) Request: POST assessment with total `"0"`
+- **Command:**
+  ```powershell
+  curl.exe -i -X POST localhost:8000/assessments -d "@requests/assessment_total_0.json"
+  ```
+- **Result:**
+  - Status Code: `400 Bad Request`
+  - Body: `{"error": "'total' must be above 0"}`
+- **Server Output / Behavior:**
+  `Assessment.__post_init__` and `parse_assessment` rejected `total <= 0` with a clear `ValidationError`, preventing potential division by zero.
+
+---
+
+### (e) Request: POST mark for nonexistent assessment
+- **Command:**
+  ```powershell
+  curl.exe -i -X POST localhost:8000/marks -d "@requests/mark_nonexistent_assessment.json"
+  ```
+- **Result:**
+  - Status Code: `404 Not Found`
+  - Body: `{"error": "assessment 'A999' not found"}`
+- **Server Output / Behavior:**
+  Foreign key referential integrity was validated before saving. A nonexistent assessment ID raised `NotFoundError`, mapped to HTTP 404.

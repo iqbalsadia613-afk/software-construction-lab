@@ -1,20 +1,25 @@
-# gradebook.py -- the department gradebook service
+"""The department gradebook service with boundary validation and typed models."""
+
 import datetime
 import http.server
 import json
 import logging
 import sys
+from collections.abc import Callable
+from typing import Any
 
 from errors import ConflictError, NotFoundError, ValidationError
 from models import parse_assessment, parse_mark, parse_student
 
-DATA = "gradebook.json"
-STATE = {"students": {}, "assessments": {}, "marks": []}
+DATA: str = "gradebook.json"
+STATE: dict[str, Any] = {"students": {}, "assessments": {}, "marks": []}
 
+logger = logging.getLogger("gradebook")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
 
-def load():
+def load() -> None:
+    """Load gradebook state from disk or initialize empty state."""
     global STATE
     try:
         with open(DATA, encoding="utf-8") as f:
@@ -23,12 +28,14 @@ def load():
         STATE = {"students": {}, "assessments": {}, "marks": []}
 
 
-def save():
+def save() -> None:
+    """Save gradebook state to disk."""
     with open(DATA, "w", encoding="utf-8") as f:
         json.dump(STATE, f, indent=2)
 
 
-def pct(sid):
+def pct(sid: str) -> str:
+    """Calculate the percentage earned by a student across all assessments."""
     total = 0.0
     got = 0.0
     for m in STATE["marks"]:
@@ -43,10 +50,13 @@ def pct(sid):
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
+    """HTTP request handler for the gradebook API."""
 
-    def _send(self, code, obj):
+    def log_message(self, format: str, *args: Any) -> None:
+        """Suppress default HTTP server stderr output."""
+
+    def _send(self, code: int, obj: object) -> None:
+        """Send JSON response with HTTP status code and headers."""
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -54,7 +64,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _handle_request(self, fn):
+    def _handle_request(self, fn: Callable[[], tuple[int, object]]) -> None:
+        """Error boundary converting application exceptions into HTTP responses."""
         try:
             status, body = fn()
         except ValidationError as err:
@@ -64,11 +75,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except ConflictError as err:
             status, body = 409, {"error": str(err)}
         except Exception:
-            logging.exception("Unexpected error handling request")
+            logger.exception("Unexpected error processing request")
             status, body = 500, {"error": "internal error"}
         self._send(status, body)
 
-    def get_response(self):
+    def get_response(self) -> tuple[int, object]:
+        """Dispatch and handle GET requests."""
         if self.path == "/students":
             return 200, list(STATE["students"].values())
         if self.path.startswith("/students/"):
@@ -90,10 +102,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 200, out
         raise NotFoundError(f"unknown route '{self.path}'")
 
-    def do_GET(self):
+    def do_GET(self) -> None:
+        """Handle incoming GET requests via error boundary."""
         self._handle_request(self.get_response)
 
-    def post_response(self):
+    def post_response(self) -> tuple[int, object]:
+        """Dispatch and handle POST requests with boundary validation."""
         content_len_raw = self.headers.get("Content-Length")
         if content_len_raw is None:
             raise ValidationError("missing Content-Length header")
@@ -107,7 +121,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         try:
             payload = json.loads(raw)
-        except Exception:
+        except (json.JSONDecodeError, UnicodeDecodeError):
             raise ValidationError("body must be valid JSON") from None
 
         if not isinstance(payload, dict):
@@ -120,7 +134,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             record = {
                 "id": student.id,
                 "name": student.name,
-                "joined": str(datetime.datetime.now()),
+                "joined": str(datetime.datetime.now(datetime.timezone.utc)),
             }
             STATE["students"][student.id] = record
             save()
@@ -157,25 +171,40 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "student": mark.student,
                 "assessment": mark.assessment,
                 "score": str(payload["score"]),
-                "at": str(datetime.datetime.now()),
+                "at": str(datetime.datetime.now(datetime.timezone.utc)),
             }
             STATE["marks"].append(record)
             save()
-            logging.info("recorded mark for %s score %s", mark.student, mark.score)
+            logger.info("recorded mark for %s score %s", mark.student, mark.score)
             return 200, {"ok": True}
 
         raise NotFoundError(f"unknown route '{self.path}'")
 
-    def do_POST(self):
+    def do_POST(self) -> None:
+        """Handle incoming POST requests via error boundary."""
         self._handle_request(self.post_response)
 
 
-def main(argv=sys.argv):
-    load()
+def main(argv: list[str] | None = None) -> None:
+    """Initialize state, validate arguments, and start HTTP server."""
+    if argv is None:
+        argv = sys.argv
+
     port = 8000
     if len(argv) > 1:
-        port = int(argv[1])
-    logging.info("gradebook on %d", port)
+        try:
+            port = int(argv[1])
+        except ValueError:
+            raise SystemExit(f"port must be a whole number from 1 to 65535, got {argv[1]!r}") from None
+        if not (1 <= port <= 65535):
+            raise SystemExit(f"port must be a whole number from 1 to 65535, got {port}")
+
+    try:
+        load()
+    except json.JSONDecodeError as err:
+        raise SystemExit(f"gradebook.json exists but is not valid JSON: {err}") from err
+
+    logger.info("gradebook on %d", port)
     http.server.HTTPServer(("", port), Handler).serve_forever()
 
 

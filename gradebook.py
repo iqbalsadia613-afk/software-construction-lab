@@ -9,7 +9,7 @@ from collections.abc import Callable
 from typing import Any
 
 from errors import ConflictError, NotFoundError, ValidationError
-from models import parse_assessment, parse_mark, parse_student
+from models import Mark, parse_assessment, parse_mark, parse_student
 
 DATA: str = "gradebook.json"
 STATE: dict[str, Any] = {"students": {}, "assessments": {}, "marks": []}
@@ -47,6 +47,39 @@ def pct(sid: str) -> str:
     if total == 0:
         return "0"
     return str(round(got, 2))
+
+
+def now() -> str:
+    """Return the current UTC timestamp as an ISO string."""
+    return str(datetime.datetime.now(datetime.timezone.utc))
+
+
+def add_mark(
+    state: dict[str, Any],
+    mark: Mark,
+    now: Callable[[], str],
+    save: Callable[[], None],
+) -> None:
+    """Validate student, assessment, and score limit, append to state marks, and persist."""
+    if mark.student not in state["students"]:
+        raise NotFoundError(f"student '{mark.student}' not found")
+    if mark.assessment not in state["assessments"]:
+        raise NotFoundError(f"assessment '{mark.assessment}' not found")
+    assessment_data = state["assessments"][mark.assessment]
+    assessment_total = float(assessment_data["total"])
+    if mark.score > assessment_total:
+        raise ValidationError(
+            f"'score' ({mark.score}) cannot be greater than assessment total ({assessment_total})"
+        )
+
+    record = {
+        "student": mark.student,
+        "assessment": mark.assessment,
+        "score": mark.score,
+        "at": now(),
+    }
+    state["marks"].append(record)
+    save()
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -156,25 +189,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         if self.path == "/marks":
             mark = parse_mark(payload)
-            if mark.student not in STATE["students"]:
-                raise NotFoundError(f"student '{mark.student}' not found")
-            if mark.assessment not in STATE["assessments"]:
-                raise NotFoundError(f"assessment '{mark.assessment}' not found")
-            assessment_data = STATE["assessments"][mark.assessment]
-            assessment_total = float(assessment_data["total"])
-            if mark.score > assessment_total:
-                raise ValidationError(
-                    f"'score' ({mark.score}) cannot be greater than assessment total ({assessment_total})"
-                )
-
-            record = {
-                "student": mark.student,
-                "assessment": mark.assessment,
-                "score": str(payload["score"]),
-                "at": str(datetime.datetime.now(datetime.timezone.utc)),
-            }
-            STATE["marks"].append(record)
-            save()
+            add_mark(STATE, mark, now, save)
             logger.info("recorded mark for %s score %s", mark.student, mark.score)
             return 200, {"ok": True}
 

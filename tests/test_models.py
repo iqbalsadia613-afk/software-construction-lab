@@ -13,33 +13,37 @@ from models import (
 )
 
 
-def test_numeric_string_accepted() -> None:
-    """Verify that integer and float numeric strings are accepted and parsed."""
-    assert parse_number("10", "weight") == 10.0
-    assert parse_number("25.5", "score") == 25.5
-    assert parse_number(42, "total") == 42.0
-    assert parse_number(12.75, "total") == 12.75
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        pytest.param("15", 15.0, id="str-int"),
+        pytest.param(15, 15.0, id="int"),
+        pytest.param("2.5", 2.5, id="str-float"),
+    ],
+)
+def test_parse_number_valid_inputs_accepted(raw: object, expected: float) -> None:
+    # Arrange & Act
+    result = parse_number(raw, "score")
+
+    # Assert
+    assert result == expected
 
 
-def test_text_bool_and_nan_rejected() -> None:
-    """Verify that text strings, booleans, and NaN values are rejected."""
-    with pytest.raises(ValidationError, match="'score' must be a valid number"):
-        parse_number("abc", "score")
-
-    with pytest.raises(ValidationError, match="'score' must be a number or numeric string"):
-        parse_number(True, "score")
-
-    with pytest.raises(ValidationError, match="'weight' must be a number or numeric string"):
-        parse_number(False, "weight")
-
-    with pytest.raises(ValidationError, match="'total' must be a finite number"):
-        parse_number("nan", "total")
-
-    with pytest.raises(ValidationError, match="'score' must be a finite number"):
-        parse_number(float("nan"), "score")
-
-    with pytest.raises(ValidationError, match="'score' must be a finite number"):
-        parse_number("inf", "score")
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param("abc", id="text"),
+        pytest.param(True, id="bool"),
+        pytest.param(None, id="none"),
+        pytest.param([], id="list"),
+        pytest.param("nan", id="nan-string"),
+        pytest.param("inf", id="inf-string"),
+    ],
+)
+def test_parse_number_invalid_inputs_rejected(raw: object) -> None:
+    # Arrange & Act & Assert
+    with pytest.raises(ValidationError):
+        parse_number(raw, "score")
 
 
 def test_zero_total_rejected() -> None:

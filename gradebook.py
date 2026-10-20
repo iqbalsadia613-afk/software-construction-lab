@@ -9,7 +9,8 @@ from collections.abc import Callable
 from typing import Any
 
 from errors import ConflictError, NotFoundError, ValidationError
-from models import Mark, parse_assessment, parse_mark, parse_student
+from models import Assessment, Mark, parse_assessment, parse_mark, parse_student
+from rules import ensure_weight_fits
 
 DATA: str = "gradebook.json"
 STATE: dict[str, Any] = {"students": {}, "assessments": {}, "marks": []}
@@ -80,6 +81,27 @@ def add_mark(
     }
     state["marks"].append(record)
     save()
+
+
+def add_assessment(
+    state: dict[str, Any],
+    assessment: Assessment,
+    save: Callable[[], None],
+) -> dict[str, Any]:
+    """Validate uniqueness and total weight limits, store assessment, and persist."""
+    if assessment.id in state["assessments"]:
+        raise ConflictError(f"assessment '{assessment.id}' already exists")
+    existing_weights = [float(a["weight"]) for a in state["assessments"].values()]
+    ensure_weight_fits(existing_weights, assessment.weight)
+    record = {
+        "id": assessment.id,
+        "title": assessment.title,
+        "weight": str(assessment.weight),
+        "total": str(assessment.total),
+    }
+    state["assessments"][assessment.id] = record
+    save()
+    return record
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -175,16 +197,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         if self.path == "/assessments":
             assessment = parse_assessment(payload)
-            if assessment.id in STATE["assessments"]:
-                raise ConflictError(f"assessment '{assessment.id}' already exists")
-            record = {
-                "id": assessment.id,
-                "title": assessment.title,
-                "weight": str(payload["weight"]),
-                "total": str(payload["total"]),
-            }
-            STATE["assessments"][assessment.id] = record
-            save()
+            record = add_assessment(STATE, assessment, save)
             return 200, record
 
         if self.path == "/marks":

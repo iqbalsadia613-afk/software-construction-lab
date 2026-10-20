@@ -40,3 +40,28 @@ FAILED tests/test_rules.py::test_floating_point_weights_summing_to_100_fits
 errors.ValidationError: Total weight cannot exceed 100
 ```
 *(Explanation: Python evaluated `sum([9.3, 27.3, 33.7]) + 29.7` to `100.00000000000001`, which strictly exceeded 100 until introducing a tolerance of `1e-9`).*
+
+---
+
+## Task 5: Coverage Analysis and Quality Limitations
+
+### Updated Coverage Report:
+- **New Total Coverage:** 56%
+
+```text
+Name           Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------
+errors.py          4      0      0      0   100%
+gradebook.py     159     92     52      2    39%   43->42, 55, 115-120, 124-135, 139-158, 162, 166-209, 213, 218-236, 240
+models.py         99     19     54     13    76%   17-20, 34, 36, 38, 53, 55, 84, 87, 100-102, 110, 112, 114, 130, 132
+rules.py           7      0      2      0   100%
+----------------------------------------------------------
+TOTAL            269    111    108     15    56%
+```
+
+### What Coverage Told Us vs What It Could Not Tell Us:
+Coverage told us precisely which statements and decision branches were executed while the test suite ran, highlighting untouched code paths.
+Coverage could not tell us whether our tests verified meaningful behavior or asserted functional correctness, demonstrated when an assertion-free test produced high line coverage while remaining oblivious to intentional arithmetic mutations.
+
+### Untested Function in `gradebook.py`:
+- Function: `now()` (and `Handler.get_response` / `Handler.post_response`) has no direct unit test.

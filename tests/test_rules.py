@@ -14,3 +14,7 @@ def test_exceeding_weight_raises_validation_error():
 
 def test_exactly_100_fits():
     ensure_weight_fits([60], 40)
+
+
+def test_floating_point_weights_summing_to_100_fits():
+    ensure_weight_fits([9.3, 27.3, 33.7], 29.7)

@@ -78,3 +78,18 @@ def test_invalid_mark_raises_exception_and_does_not_save(
 
     assert state["marks"] == []
     save.assert_not_called()
+
+
+def test_duplicate_mark_replaces_old_mark_with_new_score(state: dict[str, Any]) -> None:
+    # Arrange
+    first_mark = Mark(student="S1", assessment="A1", score=5.0)
+    second_mark = Mark(student="S1", assessment="A1", score=18.0)
+    save = Mock()
+
+    # Act
+    add_mark(state, first_mark, stub_clock, save)
+    add_mark(state, second_mark, stub_clock, save)
+
+    # Assert
+    assert len(state["marks"]) == 1
+    assert state["marks"][0]["score"] == 18.0

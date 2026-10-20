@@ -73,6 +73,12 @@ def add_mark(
             f"'score' ({mark.score}) cannot be greater than assessment total ({assessment_total})"
         )
 
+    state["marks"] = [
+        m
+        for m in state["marks"]
+        if not (m["student"] == mark.student and m["assessment"] == mark.assessment)
+    ]
+
     record = {
         "student": mark.student,
         "assessment": mark.assessment,

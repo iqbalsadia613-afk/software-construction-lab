@@ -95,3 +95,26 @@ AssertionError: assert 10.5 <= 10
 ### Defect Explanation (Two Lines):
 `add_mark` appends duplicate marks for the same student and assessment to state rather than replacing the existing mark.
 When `pct()` computes the total percentage earned, it sums all scores across every duplicate mark, allowing the earned score to exceed the assessment's maximum weight limit.
+
+---
+
+## Task 8: Fix Defect Test-First and Final Verification
+
+### Defect Resolution:
+1. Added unit test in `tests/test_add_mark.py` verifying that when a student receives a second mark for the same assessment (e.g. scores 5 and 18), the previous mark is replaced, resulting in exactly one mark with score 18.
+2. Modified `add_mark` to filter out and remove any prior mark for the given student and assessment prior to appending the new mark record.
+3. Removed the `@pytest.mark.xfail(strict=True)` decorator from `tests/test_properties.py`. All hypothesis property tests now pass cleanly.
+
+### Final Coverage Report:
+- **Final Total Coverage:** 57%
+
+```text
+Name           Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------
+errors.py          4      0      0      0   100%
+gradebook.py     160     92     52      2    40%   43->42, 55, 121-126, 130-141, 145-164, 168, 172-215, 219, 224-242, 246
+models.py         99     18     54     12    78%   17-20, 34, 36, 53, 55, 84, 87, 100-102, 110, 112, 114, 130, 132
+rules.py           7      0      2      0   100%
+----------------------------------------------------------
+TOTAL            270    110    108     14    57%
+```

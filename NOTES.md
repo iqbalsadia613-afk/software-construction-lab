@@ -65,3 +65,17 @@ Coverage could not tell us whether our tests verified meaningful behavior or ass
 
 ### Untested Function in `gradebook.py`:
 - Function: `now()` (and `Handler.get_response` / `Handler.post_response`) has no direct unit test.
+
+---
+
+## Task 6: Boundary Testing and Off-By-One Mutation
+
+### Failing Boundary Test Name upon Changing `>` to `>=`:
+- **Failing Test:** `tests/test_boundaries.py::test_add_mark_accepted_score_boundaries[20.0]`
+
+### Failure Details:
+```text
+FAILED tests/test_boundaries.py::test_add_mark_accepted_score_boundaries[20.0]
+errors.ValidationError: 'score' (20.0) cannot be greater than assessment total (20.0)
+```
+*(When changing `mark.score > assessment_total` to `>= assessment_total`, a valid boundary score matching the total exactly [20.0 out of 20.0] was erroneously rejected with ValidationError, demonstrating that tests at the exact boundary effectively catch off-by-one errors).*

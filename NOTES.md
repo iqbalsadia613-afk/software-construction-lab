@@ -79,3 +79,19 @@ FAILED tests/test_boundaries.py::test_add_mark_accepted_score_boundaries[20.0]
 errors.ValidationError: 'score' (20.0) cannot be greater than assessment total (20.0)
 ```
 *(When changing `mark.score > assessment_total` to `>= assessment_total`, a valid boundary score matching the total exactly [20.0 out of 20.0] was erroneously rejected with ValidationError, demonstrating that tests at the exact boundary effectively catch off-by-one errors).*
+
+---
+
+## Task 7: Hypothesis Property-Based Testing Defect Discovery
+
+### Failing Counterexample Found by Hypothesis:
+```text
+Failing test case: test_pct_does_not_exceed_weight(
+    scores=[1, 20],
+)
+AssertionError: assert 10.5 <= 10
+```
+
+### Defect Explanation (Two Lines):
+`add_mark` appends duplicate marks for the same student and assessment to state rather than replacing the existing mark.
+When `pct()` computes the total percentage earned, it sums all scores across every duplicate mark, allowing the earned score to exceed the assessment's maximum weight limit.

@@ -109,7 +109,12 @@ def add_assessment(
         "total": str(assessment.total),
     }
     state["assessments"][assessment.id] = record
-    save()
+    try:
+        save()
+    except Exception:
+        del state["assessments"][assessment.id]
+        log.warning("could not save assessment %s; change rolled back", assessment.id)
+        raise
     return record
 
 

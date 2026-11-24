@@ -64,6 +64,7 @@ def add_mark(
     save: Callable[[], None],
 ) -> None:
     """Validate student, assessment, and score limit, append to state marks, and persist."""
+    # All checks come first, so a rejected mark leaves no trace.
     if mark.student not in state["students"]:
         raise NotFoundError(f"student '{mark.student}' not found")
     if mark.assessment not in state["assessments"]:

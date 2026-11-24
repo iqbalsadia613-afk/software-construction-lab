@@ -13,6 +13,7 @@ from models import Assessment, Mark, parse_assessment, parse_mark, parse_student
 from rules import ensure_weight_fits
 
 DATA: str = "gradebook.json"
+DEFAULT_PORT = 8000
 STATE: dict[str, Any] = {"students": {}, "assessments": {}, "marks": []}
 
 logger = logging.getLogger("gradebook")
@@ -232,7 +233,7 @@ def main(argv: list[str] | None = None) -> None:
     if argv is None:
         argv = sys.argv
 
-    port = 8000
+    port = DEFAULT_PORT
     if len(argv) > 1:
         try:
             port = int(argv[1])

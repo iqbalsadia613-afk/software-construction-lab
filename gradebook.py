@@ -16,6 +16,7 @@ DATA: str = "gradebook.json"
 STATE: dict[str, Any] = {"students": {}, "assessments": {}, "marks": []}
 
 logger = logging.getLogger("gradebook")
+log = logger
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
 
@@ -36,7 +37,6 @@ def save() -> None:
 
 
 def pct(sid: str) -> str:
-    """Calculate the percentage earned by a student across all assessments."""
     total = 0.0
     got = 0.0
     for m in STATE["marks"]:
@@ -140,7 +140,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status, body = 500, {"error": "internal error"}
         self._send(status, body)
 
-    def get_response(self) -> tuple[int, object]:
+    def _read_json(self) -> dict[str, Any]:
+        """Read and parse JSON payload from request body."""
+        content_len_raw = self.headers.get("Content-Length")
+        if content_len_raw is None:
+            raise ValidationError("missing Content-Length header")
+        try:
+            n = int(content_len_raw)
+        except ValueError:
+            raise ValidationError("Content-Length must be a number") from None
+        if n < 0:
+            raise ValidationError("Content-Length cannot be negative")
+
+        raw = self.rfile.read(n)
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            raise ValidationError("body must be valid JSON") from None
+
+        if not isinstance(payload, dict):
+            raise ValidationError("body must be a JSON object")
+        return payload
+
+    def _get(self) -> tuple[int, object]:
         """Dispatch and handle GET requests."""
         if self.path == "/students":
             return 200, list(STATE["students"].values())
@@ -148,7 +170,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             parts = self.path.split("/")
             if len(parts) < 3 or not parts[2]:
                 raise NotFoundError("student id required")
-            sid = parts[2]
+            sid = self.path.split("/")[2]
             if sid in STATE["students"]:
                 s = dict(STATE["students"][sid])
                 s["percentage"] = pct(sid)
@@ -163,30 +185,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 200, out
         raise NotFoundError(f"unknown route '{self.path}'")
 
+    get_response = _get
+
     def do_GET(self) -> None:
         """Handle incoming GET requests via error boundary."""
-        self._handle_request(self.get_response)
+        self._handle_request(self._get)
 
     def post_response(self) -> tuple[int, object]:
         """Dispatch and handle POST requests with boundary validation."""
-        content_len_raw = self.headers.get("Content-Length")
-        if content_len_raw is None:
-            raise ValidationError("missing Content-Length header")
-        try:
-            length = int(content_len_raw)
-        except ValueError:
-            raise ValidationError("Content-Length must be a number") from None
-        if length < 0:
-            raise ValidationError("Content-Length cannot be negative")
-
-        raw = self.rfile.read(length)
-        try:
-            payload = json.loads(raw)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise ValidationError("body must be valid JSON") from None
-
-        if not isinstance(payload, dict):
-            raise ValidationError("body must be a JSON object")
+        payload = self._read_json()
 
         if self.path == "/students":
             student = parse_student(payload)

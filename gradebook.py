@@ -146,13 +146,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if content_len_raw is None:
             raise ValidationError("missing Content-Length header")
         try:
-            n = int(content_len_raw)
+            length = int(content_len_raw)
         except ValueError:
             raise ValidationError("Content-Length must be a number") from None
-        if n < 0:
+        if length < 0:
             raise ValidationError("Content-Length cannot be negative")
 
-        raw = self.rfile.read(n)
+        raw = self.rfile.read(length)
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError:

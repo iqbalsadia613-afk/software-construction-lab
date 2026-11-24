@@ -37,6 +37,7 @@ def save() -> None:
 
 
 def pct(sid: str) -> str:
+    """Calculate total percentage earned by a student across all assessments."""
     total = 0.0
     got = 0.0
     for m in STATE["marks"]:

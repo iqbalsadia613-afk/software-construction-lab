@@ -170,10 +170,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/students":
             return 200, list(STATE["students"].values())
         if self.path.startswith("/students/"):
-            parts = self.path.split("/")
-            if len(parts) < 3 or not parts[2]:
+            sid = self.path.split("?")[0].removeprefix("/students/").rstrip("/")
+            if not sid:
                 raise NotFoundError("student id required")
-            sid = self.path.removeprefix("/students/")
             if sid in STATE["students"]:
                 s = dict(STATE["students"][sid])
                 s["percentage"] = pct(sid)

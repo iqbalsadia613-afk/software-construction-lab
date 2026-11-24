@@ -171,7 +171,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             parts = self.path.split("/")
             if len(parts) < 3 or not parts[2]:
                 raise NotFoundError("student id required")
-            sid = self.path.split("/")[2]
+            sid = self.path.removeprefix("/students/")
             if sid in STATE["students"]:
                 s = dict(STATE["students"][sid])
                 s["percentage"] = pct(sid)

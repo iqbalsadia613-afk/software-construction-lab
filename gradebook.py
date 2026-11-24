@@ -163,7 +163,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         try:
             payload = json.loads(raw)
-        except json.JSONDecodeError:
+        except ValueError:
             raise ValidationError("body must be valid JSON") from None
 
         if not isinstance(payload, dict):

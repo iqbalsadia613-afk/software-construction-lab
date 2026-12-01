@@ -1,18 +1,20 @@
-# AI Usage Declaration — Lab 07
+# AI Usage Declaration — Lab 08
 
 ## What AI generated
-- Scaffolded the `Lab 7` workspace from the Lab 6 `gradebook-service` repository and verified the initial `report.py` and `tests/test_report.py` helper files.
-- Assisted with drafting the code smells analysis table in `NOTES.md` (identifying unclear names, long function, duplicate grading logic, and magic numbers).
-- Assisted with applying each incremental refactoring step in `report.py`: renaming variables, extracting `weighted_score(marks)`, extracting `letter_grade(score)` with named grade boundary constants (`GRADE_A`, `GRADE_B`, `GRADE_C`), and converting string concatenations to f-strings.
-- Generated the Lab 07 markdown and Word report documentation with terminal evidence screenshots.
+- Scaffolded the `Lab 8` workspace from the latest `main` branch of `gradebook-service`.
+- Assisted in writing the HTTP characterisation test `test_report_lists_students_and_percentages_in_insertion_order` in `tests/test_http.py`.
+- Assisted in tracing every `pct(` caller across `gradebook.py` and `tests/` and documenting the dependency table in `NOTES.md`.
+- Assisted in refactoring `pct(sid)` to `pct(state: dict[str, Any], sid: str) -> str`, updating all production callers (`Handler._get`) and test callers (`tests/test_pct.py`, `tests/test_properties.py`), and adding the state-isolation proof test.
+- Generated the Lab 08 markdown/Word report and terminal screenshots locally outside the git repository.
 
 ## What I checked
-- Verified that `pytest` passed (56/56 tests green) before starting and after every single refactoring commit.
-- Checked `git log --oneline -- tests/test_report.py` to confirm the test file was never modified after its initial commit.
-- Ran `ruff check .` and `mypy report.py` to confirm zero lint warnings and full static type safety.
-- Reviewed every commit diff in `report.py` to ensure behavior remained strictly identical across all boundary cases (85, 84, 70, 69, 50, 49, empty rows, and students without marks).
+- Ran `pytest -q` before making any code changes (56 passed) and after every single commit.
+- Verified the new `GET /report` characterisation test passed BEFORE touching `gradebook.py` and continued to pass unchanged after introducing the `state` seam.
+- Observed the new explicit-state test fail with `TypeError` before changing `pct()`'s signature, confirming test-first discipline.
+- Checked `rg -n "pct\(" gradebook.py tests` (and `Select-String`) to confirm zero callers still relied on implicit `gradebook.STATE`.
+- Ran `pytest -q`, `ruff check .`, and `mypy gradebook.py` to confirm full lint, type, and functional cleanliness.
 
 ## What I rejected and why
-- Rejected combining multiple refactorings (such as renaming variables and extracting functions) into a single commit; enforced strict one-change-per-commit discipline per the Rule of Refactoring.
-- Rejected adding extra abstraction classes or changing the public signature of `build_report(rows)` because it would over-engineer a small reporting module and risk breaking caller expectations.
-- Rejected altering or reformatting `tests/test_report.py` after the initial commit so the characterization test suite remained an untouched safety net.
+- Rejected changing the percentage formula or normalizing `"0"` vs `"0.0"` return values during the seam refactoring; those policy questions were logged in `NOTES.md` instead of mixing behaviour changes into a structural dependency change.
+- Rejected keeping `unittest.mock.patch.object(gradebook, "STATE", state)` in `tests/test_properties.py` or `loaded` in `tests/test_pct.py`, because removing global patching is the entire purpose of introducing the explicit `state` parameter seam.
+- Rejected modifying `report.py` since Lab 08 explicitly scopes it outside today's task.

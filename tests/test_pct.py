@@ -25,25 +25,33 @@ from gradebook import pct
     ],
 )
 def test_pct_calculation_for_student(
-    loaded: dict[str, Any], marks: list[dict[str, str]], expected: str
+    state: dict[str, Any], marks: list[dict[str, str]], expected: str
 ) -> None:
     # Arrange
-    loaded["marks"].extend(marks)
+    state["marks"].extend(marks)
 
     # Act
-    result = pct("S1")
+    result = pct(state, "S1")
 
     # Assert
     assert result == expected
 
 
-def test_mark_for_nonexistent_assessment_is_ignored(loaded: dict[str, Any]) -> None:
+def test_mark_for_nonexistent_assessment_is_ignored(state: dict[str, Any]) -> None:
     # Arrange
-    loaded["marks"].append({"student": "S1", "assessment": "A1", "score": "15"})
-    loaded["marks"].append({"student": "S1", "assessment": "A99", "score": "15"})
+    state["marks"].append({"student": "S1", "assessment": "A1", "score": "15"})
+    state["marks"].append({"student": "S1", "assessment": "A99", "score": "15"})
 
     # Act
-    result = pct("S1")
+    result = pct(state, "S1")
 
     # Assert
+    assert result == "7.5"
+
+
+def test_pct_accepts_explicit_state(state: dict[str, Any]) -> None:
+    state["marks"].append({"student": "S1", "assessment": "A1", "score": "15"})
+
+    result = pct(state, "S1")
+
     assert result == "7.5"

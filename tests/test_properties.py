@@ -1,6 +1,5 @@
 """Property-based tests using Hypothesis."""
 
-import unittest.mock
 from typing import Any
 
 from hypothesis import given
@@ -26,5 +25,4 @@ def test_pct_does_not_exceed_weight(scores: list[int]) -> None:
             lambda: None,
         )
 
-    with unittest.mock.patch.object(gradebook, "STATE", state):
-        assert float(gradebook.pct("S1")) <= 10
+    assert float(gradebook.pct(state, "S1")) <= 10

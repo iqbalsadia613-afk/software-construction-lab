@@ -37,13 +37,13 @@ def save() -> None:
         json.dump(STATE, f, indent=2)
 
 
-def pct(sid: str) -> str:
+def pct(state: dict[str, Any], sid: str) -> str:
     """Calculate total percentage earned by a student across all assessments."""
     total = 0.0
     got = 0.0
-    for m in STATE["marks"]:
+    for m in state["marks"]:
         if m["student"] == sid:
-            assessment = STATE["assessments"].get(m["assessment"])
+            assessment = state["assessments"].get(m["assessment"])
             if assessment:
                 got += float(m["score"]) * float(assessment["weight"]) / float(assessment["total"])
                 total += float(assessment["weight"])
@@ -180,7 +180,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 raise NotFoundError("student id required")
             if sid in STATE["students"]:
                 s = dict(STATE["students"][sid])
-                s["percentage"] = pct(sid)
+                s["percentage"] = pct(STATE, sid)
                 return 200, s
             raise NotFoundError(f"student '{sid}' not found")
         if self.path == "/assessments":
@@ -188,7 +188,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/report":
             out = []
             for sid in STATE["students"]:
-                out.append({"id": sid, "name": STATE["students"][sid]["name"], "pct": pct(sid)})
+                out.append(
+                    {"id": sid, "name": STATE["students"][sid]["name"], "pct": pct(STATE, sid)}
+                )
             return 200, out
         raise NotFoundError(f"unknown route '{self.path}'")
 

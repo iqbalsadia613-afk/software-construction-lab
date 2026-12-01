@@ -55,3 +55,25 @@ def test_pct_accepts_explicit_state(state: dict[str, Any]) -> None:
     result = pct(state, "S1")
 
     assert result == "7.5"
+
+
+def test_pct_is_isolated_across_separate_state_objects() -> None:
+    first_state: dict[str, Any] = {
+        "students": {"S1": {"id": "S1", "name": "Ayesha"}},
+        "assessments": {"A1": {"id": "A1", "title": "Quiz 1", "weight": "10", "total": "20"}},
+        "marks": [{"student": "S1", "assessment": "A1", "score": "15"}],
+    }
+    second_state: dict[str, Any] = {
+        "students": {"S1": {"id": "S1", "name": "Ayesha"}},
+        "assessments": {"A1": {"id": "A1", "title": "Quiz 1", "weight": "10", "total": "20"}},
+        "marks": [{"student": "S1", "assessment": "A1", "score": "4"}],
+    }
+
+    first_result = pct(first_state, "S1")
+    second_result = pct(second_state, "S1")
+
+    assert first_result == "7.5"
+    assert second_result == "2.0"
+    assert first_result != second_result
+    assert pct(first_state, "S1") == "7.5"
+    assert pct(second_state, "S1") == "2.0"

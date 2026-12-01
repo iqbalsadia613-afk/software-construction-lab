@@ -1,11 +1,16 @@
-# Lab 07 Notes: Code Smells and Refactoring
+# Lab 08 Notes: Legacy Code — Characterisation Tests and Seams
 
-## Code Smells Found in `report.py` (`build_report`)
+> **Scope Note:** `report.py` (from Lab 07) is outside today's task and remains unchanged.
 
-| Smell | Where | Refactoring |
+## Task 3: `pct()` Dependency Inventory
+
+Search command: `rg -n "pct\(" gradebook.py tests`
+
+| Caller | Hidden dependency | Change needed |
 | :--- | :--- | :--- |
-| **Unclear names** | `build_report` (lines 5–31): single-letter and cryptic variable names `r`, `t`, `g`, `m`, `sum_all`, `avg`, `ag`, `text` force the reader to guess their meaning. | **Rename Variable**: rename to `student`, `score`, `grade`, `mark`, `total_score`, `average`, `average_grade`, and `report`. |
-| **Long function** | `build_report` (lines 4–32): performs weighted score calculation, letter grade classification, per-student line formatting, and class average aggregation all in one function. | **Extract Function**: move weighted mark summation into `weighted_score(marks)` and grade lookup into `letter_grade(score)`. |
-| **Duplicate code** | `build_report` (lines 11–18 and lines 23–30): the identical `if / elif / else` chain mapping a numeric score to a letter grade (`A`, `B`, `C`, `F`) appears twice — once for each student and once for the class average. | **Extract Function**: extract `letter_grade(score)` and call it in both places. |
-| **Magic numbers** | `build_report` (lines 11, 13, 15 and lines 23, 25, 27): bare numeric thresholds `85`, `70`, and `50` appear directly in conditionals with no self-documenting names. | **Named Constant**: define `GRADE_A = 85`, `GRADE_B = 70`, and `GRADE_C = 50` at module level and reference them in `letter_grade`. |
-| **Verbose string concatenation** | `build_report` (lines 19 and 31): manual `+` concatenation with `str(round(...))` obscures the output line format. | **Use f-strings**: replace manual `+` chains with concise f-strings for student rows and the class average line. |
+| `gradebook.py:40` (`def pct(sid: str)`) | Reads module-level `STATE["marks"]` and `STATE["assessments"]` directly. | Change signature to `pct(state: dict[str, Any], sid: str) -> str` and read `state["marks"]` and `state["assessments"]`. |
+| `gradebook.py:183` (`Handler._get`, `GET /students/<id>`) | Relies on `pct(sid)` reading module global `STATE`. | Pass `STATE` explicitly: `s["percentage"] = pct(STATE, sid)`. |
+| `gradebook.py:191` (`Handler._get`, `GET /report`) | Relies on `pct(sid)` reading module global `STATE`. | Pass `STATE` explicitly: `"pct": pct(STATE, sid)`. |
+| `tests/test_pct.py:34` (`test_pct_calculation_for_student`) | Uses `loaded` fixture, which monkeypatches `gradebook.STATE`. | Switch fixture from `loaded` to plain `state` and call `pct(state, "S1")`. |
+| `tests/test_pct.py:46` (`test_mark_for_nonexistent_assessment_is_ignored`) | Uses `loaded` fixture, which monkeypatches `gradebook.STATE`. | Switch fixture from `loaded` to plain `state` and call `pct(state, "S1")`. |
+| `tests/test_properties.py:30` (`test_pct_does_not_exceed_weight`) | Patches global via `unittest.mock.patch.object(gradebook, "STATE", state)`. | Remove `unittest.mock` / `patch.object` and call `gradebook.pct(state, "S1")` directly. |

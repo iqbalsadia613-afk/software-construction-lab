@@ -1,7 +1,10 @@
 """Report export utilities refactored with SOLID principles."""
 
 import json
+from collections.abc import Callable
 from typing import Any
+
+Formatter = Callable[[list[dict[str, Any]]], str]
 
 
 def to_csv(rows: list[dict[str, Any]]) -> str:
@@ -17,13 +20,22 @@ def to_json(rows: list[dict[str, Any]]) -> str:
     return json.dumps(rows, indent=2) + "\n"
 
 
+FORMATTERS: dict[str, Formatter] = {
+    "csv": to_csv,
+    "json": to_json,
+}
+
+
+def render(rows: list[dict[str, Any]], fmt: str) -> str:
+    """Look up the formatter for fmt and render rows, or raise ValueError."""
+    formatter = FORMATTERS.get(fmt)
+    if formatter is None:
+        raise ValueError(f"unknown format: {fmt}")
+    return formatter(rows)
+
+
 def export_report(rows: list[dict[str, Any]], fmt: str, path: str) -> None:
     """Export report rows in the requested format to a file path."""
-    if fmt == "csv":
-        text = to_csv(rows)
-    elif fmt == "json":
-        text = to_json(rows)
-    else:
-        raise ValueError(f"unknown format: {fmt}")
+    text = render(rows, fmt)
     with open(path, "w", encoding="utf8") as f:
         f.write(text)

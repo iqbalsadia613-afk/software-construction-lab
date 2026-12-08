@@ -18,3 +18,23 @@
 - Rejected changing the percentage formula or normalizing `"0"` vs `"0.0"` return values during the seam refactoring; those policy questions were logged in `NOTES.md` instead of mixing behaviour changes into a structural dependency change.
 - Rejected keeping `unittest.mock.patch.object(gradebook, "STATE", state)` in `tests/test_properties.py` or `loaded` in `tests/test_pct.py`, because removing global patching is the entire purpose of introducing the explicit `state` parameter seam.
 - Rejected modifying `report.py` since Lab 08 explicitly scopes it outside today's task.
+
+
+---
+
+# Lab 9
+
+## What AI generated
+- Scaffolded the `Lab 9` workspace from the latest `main` branch and created the starter `export.py` and `tests/test_export.py`.
+- Assisted in analyzing the four responsibilities of `export_report` in `NOTES.md` and refactoring step-by-step using SOLID principles: Single Responsibility (`to_csv`, `to_json`), Open/Closed (`FORMATTERS` dictionary and `render`), adding `to_text` with insertions-only diff, and Dependency Inversion (`write_file` default parameter + fake-writer unit tests).
+- Generated the Lab 9 markdown/Word report and evidence screenshots locally outside the git repository.
+
+## What I checked
+- Ran `pytest` after every single task (all existing tests plus new export tests green at every commit) without modifying the three original tests in `tests/test_export.py`.
+- Verified `test_text_export` failed first (`ValueError: unknown format: text`) before adding `to_text`.
+- Ran `git diff --stat export.py` in Task 4 and confirmed it showed **only insertions and zero deletions**.
+- Ran `pytest`, `ruff check .`, and `mypy export.py tests` to ensure full lint and type-check cleanliness.
+
+## What I rejected and why
+- Rejected introducing an abstract base class `Formatter(ABC)` with one subclass per format (`CsvFormatter`, `JsonFormatter`, `TextFormatter`), because Python supports first-class functions and duck typing; classes with a single stateless method add boilerplate without benefit.
+- Rejected pre-adding unrequested formats (such as XML or YAML) to stay faithful to "Knowing When to Stop".

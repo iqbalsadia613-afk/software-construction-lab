@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 Formatter = Callable[[list[dict[str, Any]]], str]
+Writer = Callable[[str, str], None]
 
 
 def to_csv(rows: list[dict[str, Any]]) -> str:
@@ -41,8 +42,17 @@ def render(rows: list[dict[str, Any]], fmt: str) -> str:
     return formatter(rows)
 
 
-def export_report(rows: list[dict[str, Any]], fmt: str, path: str) -> None:
-    """Export report rows in the requested format to a file path."""
-    text = render(rows, fmt)
+def write_file(path: str, text: str) -> None:
+    """Write text to a file on disk using UTF-8 encoding."""
     with open(path, "w", encoding="utf8") as f:
         f.write(text)
+
+
+def export_report(
+    rows: list[dict[str, Any]],
+    fmt: str,
+    path: str,
+    write: Writer = write_file,
+) -> None:
+    """Export report rows in the requested format using the given writer."""
+    write(path, render(rows, fmt))

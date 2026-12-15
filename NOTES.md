@@ -28,3 +28,7 @@ Python treats functions as first-class objects and relies on duck typing, so a p
 ---
 
 # Lab 10 notes
+
+## Task 4: Bisect Result (`attendance.py`)
+- **First bad commit:** `42af56b8ea14f084932c734eeac0065ca9c74164` (`42af56b`) — `Tidy can_sit_exam`
+- **Bug introduced:** Changed `percent >= MINIMUM` to `percent > MINIMUM`, rejecting a student with exactly `75`% attendance.

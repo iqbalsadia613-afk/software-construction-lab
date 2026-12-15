@@ -32,3 +32,14 @@ Python treats functions as first-class objects and relies on duck typing, so a p
 ## Task 4: Bisect Result (`attendance.py`)
 - **First bad commit:** `42af56b8ea14f084932c734eeac0065ca9c74164` (`42af56b`) — `Tidy can_sit_exam`
 - **Bug introduced:** Changed `percent >= MINIMUM` to `percent > MINIMUM`, rejecting a student with exactly `75`% attendance.
+
+## Task 6: Questions & Answers
+
+### (a) How is `merge` different from `rebase`?
+Both combine work from two branches, but `merge` keeps the original commit history of both lines intact and creates a new merge commit (resulting in a branching graph), whereas `rebase` replays your branch's commits one by one on top of the latest target branch so the history becomes a clean straight line with new commit hashes.
+
+### (b) Why must you not rebase pushed commits?
+Rebasing rewrites commit history by creating brand-new commit objects with new hashes and discarding the old ones. If those commits were already pushed and pulled by teammates, their local history will diverge from the rewritten remote branch, causing duplicate commits, painful merge conflicts, and history mismatches.
+
+### (c) Why did the given test of `ranking.py` pass although the code had problems?
+`test_normal_class` only checked the happy path: two students with positive scores (`84.0` and `40.0`), a non-empty class, and a single call to `honour_list("Ayesha")`. It never tested edge cases like a `0.0` top score (Rule 1), an empty `{}` dictionary (Rule 2), or calling `honour_list` a second time without a list (Rule 3), demonstrating that passing tests only prove the tested cases work.

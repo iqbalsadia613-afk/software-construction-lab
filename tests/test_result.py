@@ -1,4 +1,4 @@
-from result import letter
+from result import letter, passed
 
 
 def test_letters() -> None:
@@ -15,3 +15,9 @@ def test_letter_boundaries() -> None:
     assert letter(64.9) == "C"
     assert letter(50) == "C"
     assert letter(49.9) == "F"
+
+
+def test_passed_from_the_pass_mark_upward() -> None:
+    assert passed(50) is True
+    assert passed(100) is True
+    assert passed(49.9) is False

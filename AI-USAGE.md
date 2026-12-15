@@ -38,3 +38,25 @@
 ## What I rejected and why
 - Rejected introducing an abstract base class `Formatter(ABC)` with one subclass per format (`CsvFormatter`, `JsonFormatter`, `TextFormatter`), because Python supports first-class functions and duck typing; classes with a single stateless method add boilerplate without benefit.
 - Rejected pre-adding unrequested formats (such as XML or YAML) to stay faithful to "Knowing When to Stop".
+
+
+---
+
+# Lab 10
+
+## What AI generated
+- An AI coding assistant ran the Git workflow for this lab: small commits on `small-commits`, the docstring conflict between `docs` and `main`, the `bonus` rebase, the `git bisect` search on the `history` branch, and the review of `ranking.py`.
+- It drafted the extra tests (letter boundaries, `passed`, `add_bonus`, attendance at 75 / 74.9, and three failing tests for `ranking.py`), the fixes in `result.py`, `attendance.py` and `ranking.py`, the comments in `REVIEW.md`, and the answers in `NOTES.md`.
+- Note: `ranking.py` itself was given in the lab handout as code "written by an AI assistant"; reviewing it was the point of Task 5.
+
+## What I checked
+- `pytest` was run before every commit; each new test for a bug was run first and seen to fail before the fix.
+- `git bisect run` was used to find the bad commit instead of reading `make_history.py`; `make_history.py` was never committed and was deleted afterwards.
+- The conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) were checked to be fully removed from `result.py` before `git commit --no-edit`.
+- Only unpushed commits (the local `bonus` branch) were rebased.
+- `pytest`, `ruff check .` and `mypy result.py attendance.py ranking.py tests` were all clean at the end.
+
+## What I rejected and why
+- Rejected deleting or weakening the given `test_normal_class` in `tests/test_ranking.py`; new tests were added next to it instead.
+- Rejected rewriting `ranking.py` in one large change; each review problem got its own failing test and its own commit.
+- Rejected changing the letter-grade thresholds or the attendance rule (75 % is enough) while refactoring; only the bug found by bisect was fixed.

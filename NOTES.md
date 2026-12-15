@@ -23,3 +23,8 @@
 ## Task 6(b): Why We Did Not Create an Abstract `Formatter` Class Hierarchy
 
 Python treats functions as first-class objects and relies on duck typing, so a plain function matching `(rows) -> str` already defines the formatter contract without an abstract base class. Creating an abstract `Formatter` class with one stateless subclass per format (`CsvFormatter`, `JsonFormatter`, `TextFormatter`) would add boilerplate, extra indirection, and single-method classes with no state — a classic sign of over-engineering. Stopping at a dictionary of functions achieves the exact same Open/Closed flexibility with minimal, readable code.
+
+
+---
+
+# Lab 10 notes
